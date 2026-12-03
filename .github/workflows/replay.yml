@@ -1,5 +1,8 @@
 name: SDK wheel backtest 4991
-on: [push]
+on:
+  push:
+    branches: [codex/backtest-4991-nightlies]
+    paths: ['.github/workflows/replay.yml']
 permissions:
   contents: read
 jobs:
