@@ -1,0 +1,73 @@
+name: Packaging test backtest 5795
+on:
+  push:
+    branches: [codex/backtest-5795]
+    paths: ['.github/workflows/replay.yml']
+permissions:
+  contents: read
+jobs:
+  image-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    name: ${{ matrix.case }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: Branch point
+            revision: 4230b2b515f3cd055f19e41da06cdf0b3b24b2de
+          - case: Submitted head
+            revision: 4a2b65aa44d196c56912647a1b2b88a265500640
+          - case: Submitted head with three updated expectations
+            revision: 4a2b65aa44d196c56912647a1b2b88a265500640
+          - case: Merged assertion update 7004
+            revision: 56adcbaad794412c0bce4f09ed23b23ed8dfa0ca
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: ROCm/TheRock
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+      - name: Verify historical files
+        env:
+          REV: ${{ matrix.revision }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$REV"
+          if [[ "$REV" == 56adcbaa* ]]; then
+            blob=f6e9c493b64c32140ace420d114a5f63cc4c76dd
+          else
+            blob=746e440292b8f19cf440a9bd910aa077e92c769e
+          fi
+          test "$(git hash-object build_tools/packaging/linux/tests/get_url_repo_params_test.py)" = "$blob"
+          git rev-parse HEAD
+          echo "Historical test blob $blob"
+          head -12 build_tools/pyproject.toml
+      - name: Update only the three old expectations
+        if: matrix.case == 'Submitted head with three updated expectations'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("build_tools/packaging/linux/tests/get_url_repo_params_test.py")
+          text = path.read_text()
+          assert text.count("ubuntu:24.04") == 3
+          path.write_text(text.replace("ubuntu:24.04", "ghcr.io/rocm/no_rocm_image_ubuntu24_04:latest"))
+          PY
+          git diff
+      - name: Run packaging assertions three times
+        env:
+          REV: ${{ matrix.revision }}
+        run: |
+          module=build_tools.packaging.linux.tests.get_url_repo_params_test
+          tests=("$module.GetContainerImageTest")
+          if [[ "$REV" == 56adcbaa* ]]; then
+            tests+=("$module.MainSubcommandsTest.test_get_container_image_cli")
+          fi
+          rc=0
+          for trial in 1 2 3; do
+            echo "Trial $trial on $REV"
+            python -m unittest -v "${tests[@]}" || rc=1
+          done
+          exit "$rc"
