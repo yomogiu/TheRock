@@ -1,0 +1,36 @@
+name: SDK wheel backtest 4991
+on: [push]
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    name: gfx950 / May ${{ matrix.day }} / Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        day: [28, 29, 30]
+        python: ['3.11', '3.12']
+    env:
+      ROCM_SDK_TARGET_FAMILY: gfx950-dcgpu
+      VERSION: 7.14.0a202605${{ matrix.day }}
+      BASE: https://therock-nightly-python.s3.amazonaws.com/v2/gfx950-dcgpu
+    steps:
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install original SDK and gfx950 libraries
+        run: |
+          set -eu
+          python -m pip install --no-cache-dir --no-deps "$BASE/rocm-$VERSION.tar.gz" "$BASE/rocm_sdk_core-$VERSION-py3-none-linux_x86_64.whl" "$BASE/rocm_sdk_libraries_gfx950_dcgpu-$VERSION-py3-none-linux_x86_64.whl"
+          python -m pip freeze | grep -Ei '^rocm'
+      - name: Verify test identity and inspect wheel provenance
+        run: |
+          set -eu
+          site=$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+          test "$(git hash-object "$site/rocm_sdk/tests/libraries_test.py")" = 89ef74eb32f03bafca450a87e17fe242069878e0
+          find "$site"/_rocm_sdk_* -iname '*manifest*.json' -o -name '_rocisa*.so' -o -name '.info'
+          find "$site"/_rocm_sdk_* -name 'therock_manifest.json' -exec head -c 6000 {} \;
+      - name: Run unchanged shared-library test
+        run: python -m unittest -v rocm_sdk.tests.libraries_test.ROCmLibrariesTest.testSharedLibrariesLoad
