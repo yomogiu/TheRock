@@ -1,0 +1,30 @@
+[
+  {
+    "case": "Submitted head",
+    "url": "https://github.com/yomogiu/TheRock/actions/runs/47035885684/job/144011830085",
+    "trials": 3,
+    "tests_per_trial": 5,
+    "failed_per_trial": 3
+  },
+  {
+    "case": "Submitted head with three updated expectations",
+    "url": "https://github.com/yomogiu/TheRock/actions/runs/47035885684/job/144011830339",
+    "trials": 3,
+    "tests_per_trial": 5,
+    "failed_per_trial": 0
+  },
+  {
+    "case": "Branch point",
+    "url": "https://github.com/yomogiu/TheRock/actions/runs/47035885684/job/144011830366",
+    "trials": 3,
+    "tests_per_trial": 5,
+    "failed_per_trial": 0
+  },
+  {
+    "case": "Merged assertion update 7004",
+    "url": "https://github.com/yomogiu/TheRock/actions/runs/47035885684/job/144011830507",
+    "trials": 3,
+    "tests_per_trial": 2,
+    "failed_per_trial": 0
+  }
+]
